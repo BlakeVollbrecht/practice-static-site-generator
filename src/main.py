@@ -29,5 +29,12 @@ def copy_static(source_dir, dest_dir):
     
     recursive_copy(source_dir, dest_dir)
 
+def extract_title(markdown):
+    lines = markdown.split("\n")
+    for line in lines:
+        if line.startswith("# "):
+            return line[2:]
+    raise Exception("title not found")
+
 main()
 
