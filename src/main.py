@@ -7,7 +7,7 @@ from textnode import TextNode, TextType
 
 def main():
     copy_static("static", "public")
-    generate_page("content/index.md", "template.html", "public/index.html")
+    generate_pages_recursive("content", "template.html", "public")
 
 
 def copy_static(source_dir, dest_dir):
@@ -57,6 +57,20 @@ def generate_page(from_path, template_path, dest_path):
     os.makedirs(dest_directories, exist_ok=True)
     with open(dest_path, "w") as file:
         file.write(output)
+
+def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+    for entry in os.listdir(dir_path_content):
+        entry_path = os.path.join(dir_path_content, entry)
+        
+        if os.path.isdir(entry_path):
+            new_dest_dir = os.path.join(dest_dir_path, entry)
+            os.makedirs(new_dest_dir, exist_ok=True)
+            generate_pages_recursive(entry_path, template_path, new_dest_dir)
+        elif entry.endswith('.md'):
+            html_file = entry[:-3] + '.html'
+            dest_path = os.path.join(dest_dir_path, html_file)
+            
+            html_content = generate_page(entry_path, template_path, dest_path)
 
 main()
 
