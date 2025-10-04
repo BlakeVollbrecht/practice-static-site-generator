@@ -1,13 +1,14 @@
 import os
 import shutil
 
+from block_markdown import markdown_to_html_node
 from leafnode import LeafNode
 from textnode import TextNode, TextType
 
 def main():
-    text_node = TextNode("asdf", TextType.TEXT, "www.test.com")
-    print(text_node)
     copy_static("static", "public")
+    generate_page("content/index.md", "template.html", "public/index.html")
+
 
 def copy_static(source_dir, dest_dir):
     if os.path.exists(dest_dir):
@@ -35,6 +36,27 @@ def extract_title(markdown):
         if line.startswith("# "):
             return line[2:]
     raise Exception("title not found")
+
+def generate_page(from_path, template_path, dest_path):
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+    
+    markdown = ""
+    with open(from_path, "r") as source_file:
+        markdown = source_file.read()
+
+    template = ""
+    with open(template_path, "r") as template_file:
+        template = template_file.read()
+
+    html = markdown_to_html_node(markdown).to_html()
+    title = extract_title(markdown)
+
+    output = template.replace("{{ Title }}", title).replace("{{ Content }}", html)
+
+    dest_directories = os.path.dirname(dest_path)
+    os.makedirs(dest_directories, exist_ok=True)
+    with open(dest_path, "w") as file:
+        file.write(output)
 
 main()
 
