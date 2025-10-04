@@ -1,13 +1,18 @@
 import os
 import shutil
+import sys
 
 from block_markdown import markdown_to_html_node
 from leafnode import LeafNode
 from textnode import TextNode, TextType
 
 def main():
-    copy_static("static", "public")
-    generate_pages_recursive("content", "template.html", "public")
+    basepath = "/"
+    if len(sys.argv) > 1:
+        basepath = sys.argv[1]
+
+    copy_static("static", "docs")
+    generate_pages_recursive(basepath, "content", "template.html", "docs")
 
 
 def copy_static(source_dir, dest_dir):
@@ -37,7 +42,7 @@ def extract_title(markdown):
             return line[2:]
     raise Exception("title not found")
 
-def generate_page(from_path, template_path, dest_path):
+def generate_page(basepath, from_path, template_path, dest_path):
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
     
     markdown = ""
@@ -53,24 +58,27 @@ def generate_page(from_path, template_path, dest_path):
 
     output = template.replace("{{ Title }}", title).replace("{{ Content }}", html)
 
+    output = output.replace("href=\"/", f"href=\"{basepath}")
+    output = output.replace("src=\"/", f"src=\"{basepath}")
+
     dest_directories = os.path.dirname(dest_path)
     os.makedirs(dest_directories, exist_ok=True)
     with open(dest_path, "w") as file:
         file.write(output)
 
-def generate_pages_recursive(dir_path_content, template_path, dest_dir_path):
+def generate_pages_recursive(basepath, dir_path_content, template_path, dest_dir_path):
     for entry in os.listdir(dir_path_content):
         entry_path = os.path.join(dir_path_content, entry)
         
         if os.path.isdir(entry_path):
             new_dest_dir = os.path.join(dest_dir_path, entry)
             os.makedirs(new_dest_dir, exist_ok=True)
-            generate_pages_recursive(entry_path, template_path, new_dest_dir)
+            generate_pages_recursive(basepath, entry_path, template_path, new_dest_dir)
         elif entry.endswith('.md'):
             html_file = entry[:-3] + '.html'
             dest_path = os.path.join(dest_dir_path, html_file)
             
-            html_content = generate_page(entry_path, template_path, dest_path)
+            html_content = generate_page(basepath, entry_path, template_path, dest_path)
 
 main()
 
